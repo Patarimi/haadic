@@ -55,6 +55,7 @@ A techno.json file can be created in the working dir or the haadic root with the
   "layermap": "path to the layermap (relative to the base_dir)",
   "techlef": "path to the tlef file",
   "magic_rc": "path to the configuration file of magic",
+  "magic_tech": "path to the Magic technology file (.tech)",
   "lib_spice": "path to the spice model library",
   "section": "name of the section to import in the spice library typical",
   "source_url": "url to be use for download (set to "ciel" for ciel installation)",

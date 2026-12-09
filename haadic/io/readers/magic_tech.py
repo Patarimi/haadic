@@ -31,7 +31,6 @@ class MagicTech:
         :param tech_file: Path to the Magic tech file.
         """
         self.gdsii = []
-        layerinfo: dict[str, Any] = {}
         with open(tech_file, "r") as f:
             block = None
             layerinfo: dict[str, Any] = {}
@@ -54,3 +53,14 @@ class MagicTech:
                         self.gdsii.append(MagicTechLayer(**layerinfo))
                         layerinfo = {}
         logger.info(self.gdsii)
+
+    def find_layer(self, *names: str) -> MagicTechLayer | None:
+        """Find a GDSII layer by its Magic name or alias, ignoring case."""
+        candidates = {name.casefold() for name in names}
+        for layer in self.gdsii:
+            if layer.name.casefold() in candidates:
+                return layer
+            aliases = {alias.casefold() for alias in layer.alias}
+            if aliases.intersection(candidates):
+                return layer
+        return None
