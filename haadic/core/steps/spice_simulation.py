@@ -53,7 +53,7 @@ class BenchSim(Step):
         techno = self.config.techno
 
         spice = load_netlist(bench)
-        section = load_pdk(techno).get("section", "tt")
+        section = load_pdk(techno).section or "tt"
         spice.add_lib(get_file(techno, "lib_spice"), section)
 
         spice.add_include(input_file)
