@@ -40,7 +40,6 @@ Handled_key = Literal[
     "source_url",
     "version",
     "process",
-    "section",
 ]
 PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
@@ -86,11 +85,11 @@ class TechnoFile(RootModel[dict[str, PDKConfig]]):
 
 
 @pkd_app.command(name="install")
-def install(pdk_name: Available_PDK):
+def install(pdk_name: str) -> None:
     """
     Install the _pdk_name_ technology in its default location.
 
-    :param Available_PDK pdk_name: name of the PDK to be installed.
+    :param str pdk_name: name of the PDK to be installed.
     """
     base_install = Path(PDK_INSTALL_DIR)
     tech = load_pdk(pdk_name)
@@ -165,7 +164,7 @@ def print_pdk() -> None:
     print(table)
 
 
-def list_pdk():
+def list_pdk() -> list[str]:
     """
     Return a list of PDK names discovered in configured PATHS.
 
@@ -179,13 +178,13 @@ def list_pdk():
     return process_l
 
 
-def is_installed(pdk_name: Available_PDK | Literal["mock"]) -> bool:
+def is_installed(pdk_name: str) -> bool:
     """Check if a PDK is installed."""
     return isdir(get_file(pdk_name, "base_dir"))
 
 
 @functools.cache
-def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> PDKConfig:
+def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]:
     """
     Load the PDKConfig for a PDK by name.
 
@@ -213,7 +212,7 @@ def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> PDKConfig:
 
 
 def add_reference(
-    pdk_name: Available_PDK,
+    pdk_name: str,
     ref_name: Handled_key,
     path_file: Path,
     path_tech: Path | None = None,
@@ -239,7 +238,7 @@ def add_reference(
         f.write(process_d.model_dump_json())
 
 
-def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) -> Path:
+def get_file(pdk_name: str, file_type: str) -> Path:
     """
     Get a configuration file for a given technology.
 

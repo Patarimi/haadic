@@ -21,8 +21,7 @@ def test_is_installed(pdk_name):
 def test_list_pdk():
     pdk_act = techno.list_pdk()
     assert isinstance(pdk_act, list)
-    for pdk in pdk_exp:
-        assert pdk in pdk_act
+    assert pdk_act == pdk_exp
 
 
 loading_exp = [["sky130", "sky130A"], ["asap7", "asap7"], ["gf180mcu", "gf180mcuD"]]

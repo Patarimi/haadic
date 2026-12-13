@@ -10,7 +10,7 @@ from typing import Self, override
 from klayout.db import LayerInfo
 
 from haadic._config import DATA_DIR
-from haadic.core.techno import Available_PDK, add_reference, get_file
+from haadic.core.techno import add_reference, get_file, load_pdk
 from haadic.io.readers.layermap import load_map
 from haadic.io.readers.tlef import load_tlef
 
@@ -46,7 +46,7 @@ class Layer:
     def __str__(self):
         r"""Get a string representation of the layer, in the format \"name: layer/datatype\"."""
         pin_info = f" (pin: {self._pin})" if self._pin != 0 else ""
-        return f"{self.name.capitalize()}: {self.layer}/{self.datatype}" + pin_info
+        return f"{self.name.capitalize()}: {self.layer}/{self.datatype} {pin_info}"
 
     @property
     def map(self):
@@ -112,7 +112,7 @@ class LayerStack:
     :param use_json: if True, load the layer stack from a JSON file.
     """
 
-    techno: Available_PDK
+    techno: str
     grid: float = 1e-9
     use_json: bool = True
 
@@ -259,13 +259,12 @@ class LayerStack:
                     else:
                         self.__setattr__(key.name, data.get(key.name))
             if data.get("_stack") is not None:
-                self._stack = []
-                for i, lyr in enumerate(data.get("_stack")):
-                    self._stack.append(Layer(**lyr))
+                self._stack = [Layer(**lyr) for lyr in data.get("_stack", [])]
             if data.get("_via_list") is not None:
                 self._via_list = []
-                for i, lyr in enumerate(data.get("_via_list", [])):
-                    self._via_list.append(ViaLayer(**lyr))
+                self._via_list.extend(
+                    ViaLayer(**lyr) for lyr in data.get("_via_list", [])
+                )
 
     def load_from_tlef(self, path: Path):
         """Load the layer stack information from a TLEF file."""

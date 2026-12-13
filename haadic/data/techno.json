@@ -11,6 +11,17 @@
     "lib_spice": "libs.tech/ngspice/sm141064.ngspice",
     "magic_rc": "libs.tech/magic/gf180mcuD.magicrc",
     "magic_tech": "libs.tech/magic/gf180mcuD.tech",
+    "magic_layers": {
+      "gate": {
+        "layer": "POLY",
+        "pin": "POLYTXT"
+      },
+      "active": "DIFF",
+      "nwell": "NWELL",
+      "pwell": "PWELL",
+      "nplus": "NPLUS",
+      "pplus": "PPLUS"
+    },
     "section": "typical",
     "source_url": "ciel",
     "techlef": "libs.ref/gf180mcu_fd_sc_mcu9t5v0/techlef/gf180mcu_fd_sc_mcu9t5v0__nom.tlef",
@@ -32,6 +43,19 @@
     "lib_spice": "libs.tech/combined/sky130.lib.spice",
     "magic_rc": "libs.tech/magic/sky130A.magicrc",
     "magic_tech": "libs.tech/magic/sky130A-GDS.tech",
+    "magic_layers": {
+      "gate": {
+        "layer": "POLY",
+        "pin": "POLYT"
+      },
+      "active": "DIFF",
+      "nwell": {
+        "layer": "NWELL",
+        "pin": "NWELLT"
+      },
+      "nplus": "NSDM",
+      "pplus": "PSDM"
+    },
     "ekv_model": "libs.tech/haadic/ekv_model_sky130.json",
     "source_url": "ciel",
     "techlef": "libs.ref/sky130_fd_sc_hvl/techlef/sky130_fd_sc_hvl__nom.tlef",

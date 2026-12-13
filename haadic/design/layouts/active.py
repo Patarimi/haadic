@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Literal
 
 import haadic.design.layouts.general as gen
-from haadic.core.techno import Available_PDK
 from haadic.design.layouts.base_cell import BaseCell
 from haadic.design.layouts.general import Point
 
@@ -46,7 +45,7 @@ class CellDrawer:
 class GridBasedLayout(BaseCell):
     """Class to generate grid-based layouts for MOS transistors."""
 
-    def __init__(self, name: str, techno: Available_PDK) -> None:
+    def __init__(self, name: str, techno: str) -> None:
         """Initialize the GridBasedLayout with a name and technology."""
         super().__init__(name, techno)
         self.items: list[CellDrawer] = []

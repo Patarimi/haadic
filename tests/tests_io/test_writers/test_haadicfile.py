@@ -73,7 +73,7 @@ def test_layerstack_load_from_json(mock_layer_stack, tmp_path):
                     {
                         "layer": 77,
                         "datatype": 3,
-                        "name": "fromjson",
+                        "name": "from_json",
                         "width": 0.3,
                         "spacing": 0.1,
                     }
@@ -82,7 +82,7 @@ def test_layerstack_load_from_json(mock_layer_stack, tmp_path):
         )
     )
     mock_layer_stack.load_from_json(json_path)
-    assert mock_layer_stack.get_metal_layer(1).name == "fromjson"
+    assert mock_layer_stack.get_metal_layer(1).name == "from_json"
     assert mock_layer_stack.get_metal_layer(1).layer == 77
 
 
@@ -97,7 +97,7 @@ def test_layerstack_load_from_tlef(mock_layer_stack):
     mock_layer_stack._active = hf.default_layer()
     mock_layer_stack.load_from_tlef(hf.get_file("mock", "techlef"))
     assert mock_layer_stack.get_metal_layer(1).name
-    assert len(mock_layer_stack._via_list) >= 0
+    assert mock_layer_stack._via_list
 
 
 def test_layerstack_load_from_layermap(mock_layer_stack):
