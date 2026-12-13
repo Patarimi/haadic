@@ -15,7 +15,7 @@ class MagicTechLayer:
     name: str
     alias: list[str]
     gdsii_layer: tuple[int, int]
-    isport: bool
+    is_port: bool
 
 
 @dataclass
@@ -33,7 +33,7 @@ class MagicTech:
         self.gdsii = []
         with open(tech_file, "r") as f:
             block = None
-            layerinfo: dict[str, Any] = {}
+            layer_info: dict[str, Any] = {}
             for line in f:
                 match line.split():
                     case ["style", "gdsii"]:
@@ -41,26 +41,37 @@ class MagicTech:
                     case ["end"] if block == "gdsii":
                         break
                     case ["layer", name, alias]:
-                        layerinfo = {"name": name, "alias": alias.split(",")}
+                        layer_info = {"name": name, "alias": alias.split(",")}
                     case ["layer", name]:
-                        layerinfo = {"name": name, "alias": []}
-                    case ["labels", _, isport]:
-                        layerinfo["isport"] = isport == "port"
+                        layer_info = {"name": name, "alias": []}
+                    case ["labels", _, is_port]:
+                        layer_info["is_port"] = is_port == "port"
                     case ["calma", layer, dtype] if block == "gdsii":
-                        if "isport" not in layerinfo:
-                            layerinfo["isport"] = False
-                        layerinfo["gdsii_layer"] = (int(layer), int(dtype))
-                        self.gdsii.append(MagicTechLayer(**layerinfo))
-                        layerinfo = {}
+                        if "is_port" not in layer_info:
+                            layer_info["is_port"] = False
+                        layer_info["gdsii_layer"] = (int(layer), int(dtype))
+                        self.gdsii.append(MagicTechLayer(**layer_info))
+                        layer_info = {}
         logger.info(self.gdsii)
 
-    def find_layer(self, *names: str) -> MagicTechLayer | None:
+    def find_layer(self, name: str) -> MagicTechLayer | None:
         """Find a GDSII layer by its Magic name or alias, ignoring case."""
-        candidates = {name.casefold() for name in names}
-        for layer in self.gdsii:
-            if layer.name.casefold() in candidates:
-                return layer
-            aliases = {alias.casefold() for alias in layer.alias}
-            if aliases.intersection(candidates):
-                return layer
-        return None
+        normalized_name = name.casefold()
+        named_layers = [
+            layer for layer in self.gdsii if layer.name.casefold() == normalized_name
+        ]
+        matches = named_layers or [
+            layer
+            for layer in self.gdsii
+            if any(alias.casefold() == normalized_name for alias in layer.alias)
+        ]
+        if not matches:
+            return None
+
+        gds_mappings = {layer.gdsii_layer for layer in matches}
+        if len(gds_mappings) > 1:
+            raise ValueError(
+                f"Magic layer name {name!r} maps to multiple GDS layers: "
+                f"{sorted(gds_mappings)}."
+            )
+        return matches[0]

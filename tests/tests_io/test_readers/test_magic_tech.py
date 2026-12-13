@@ -12,7 +12,7 @@ def test_magic_tech():
     assert mt.gdsii[0].name == "NWELL"
     assert mt.gdsii[0].alias == ["NWELL", "NWELLT", "NWELLP"]
     assert mt.gdsii[0].gdsii_layer == (64, 20)
-    assert not mt.gdsii[0].isport
+    assert not mt.gdsii[0].is_port
 
 
 def test_magic_tech_find_layer():

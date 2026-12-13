@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 @pytest.fixture
 def mock_layer_stack():
-    return hf.LayerStack("mock", use_json=False)  # ty:ignore[invalid-argument-type]
+    return hf.LayerStack("mock", use_json=False)
 
 
 def test_layer():
@@ -107,6 +107,66 @@ def test_layerstack_load_from_layermap(mock_layer_stack):
     assert mock_layer_stack.get_metal_layer(1)._pin == 16
 
 
+def test_layerstack_load_from_magic_tech(mock_layer_stack, tmp_path):
+    tech_file = tmp_path / "renamed_layers.tech"
+    tech_file.write_text(
+        """cifoutput
+style gdsii
+layer GATE_DRAWING
+calma 66 20
+layer GATE_PIN
+calma 66 16
+layer ACTIVE_DRAWING
+calma 65 20
+layer N_WELL_DRAWING
+calma 64 20
+layer P_WELL_DRAWING
+calma 122 0
+layer N_IMPLANT_DRAWING
+calma 93 44
+layer P_IMPLANT_DRAWING
+calma 94 20
+end
+"""
+    )
+    mock_layer_stack.load_from_magic_tech(
+        tech_file,
+        {
+            "gate": {"layer": "GATE_DRAWING", "pin": "GATE_PIN"},
+            "active": "ACTIVE_DRAWING",
+            "nwell": "N_WELL_DRAWING",
+            "pwell": "P_WELL_DRAWING",
+            "nplus": "N_IMPLANT_DRAWING",
+            "pplus": "P_IMPLANT_DRAWING",
+        },
+    )
+
+    assert mock_layer_stack._gate.layer == 66
+    assert mock_layer_stack._gate._pin == 16
+    assert mock_layer_stack._active.layer == 65
+    assert mock_layer_stack._nwell.layer == 64
+    assert mock_layer_stack._pwell.layer == 122
+    assert mock_layer_stack._nplus.layer == 93
+    assert mock_layer_stack._pplus.layer == 94
+
+
+def test_layerstack_load_from_magic_tech_rejects_missing_layer(
+    mock_layer_stack, tmp_path
+):
+    tech_file = tmp_path / "incomplete.tech"
+    tech_file.write_text(
+        """cifoutput
+style gdsii
+layer POLY
+calma 66 20
+end
+"""
+    )
+
+    with pytest.raises(ValueError, match="configured for role 'gate' was not found"):
+        mock_layer_stack.load_from_magic_tech(tech_file, {"gate": "UNKNOWN_GATE"})
+
+
 def test_layerstack_export_to_json(mock_layer_stack, tmp_path):
     json_path = tmp_path / "exported.json"
     mock_layer_stack.export_to_json(json_path)
@@ -120,6 +180,14 @@ def test_layerstack_export_to_json(mock_layer_stack, tmp_path):
 def test_layer_stack_gf():
     layer_stack = hf.LayerStack("gf180mcu", use_json=False)
     logger.debug(layer_stack)
+    assert layer_stack._gate == hf.Layer(
+        30, 0, name="poly2", width=0.18, spacing=0.27, _pin=10
+    )
+    assert layer_stack._active.layer == 22
+    assert layer_stack._nwell.layer == 21
+    assert layer_stack._pwell.layer == 204
+    assert layer_stack._nplus.layer == 32
+    assert layer_stack._pplus.layer == 31
     assert layer_stack.get_metal_layer(1) == hf.Layer(
         34, 0, name="metal1", width=0.23, spacing=0.3, _pin=10
     )
@@ -151,6 +219,12 @@ def test_layer_stack_gf():
 def test_layer_stack_sw():
     layer_stack = hf.LayerStack("sky130", use_json=False)
     logger.debug(layer_stack)
+    assert layer_stack._gate.layer == 66
+    assert layer_stack._gate._pin == 16
+    assert layer_stack._active.layer == 65
+    assert layer_stack._nwell.layer == 64
+    assert layer_stack._nplus.layer == 93
+    assert layer_stack._pplus.layer == 94
     assert layer_stack.get_metal_layer(1) == hf.Layer(
         layer=67, datatype=20, _pin=16, name="li1", width=0.17, spacing=0.17
     )

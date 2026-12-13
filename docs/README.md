@@ -73,7 +73,7 @@ A techno.json file can be created in the working dir or the haadic root with the
 ```
 
 A techno.json file with three open source PDK and a mock PDK are already supplied.
-magic_layers may be a str or a {"": "DRAWING_NAME", "pin": "PIN_NAME"}
+`magic_layers` may be a `str` or a {"gate": "DRAWING_NAME", "pin": "PIN_NAME"}.
 ## For developers
 
 Install haadic with optional group dev :

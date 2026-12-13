@@ -11,7 +11,7 @@ import numpy as np
 
 from haadic.core.flow import ConfigFlow, Flow
 from haadic.core.steps.step import Dim
-from haadic.core.techno import get_file, list_pdk
+from haadic.core.techno import available_pdk, get_file
 from haadic.design.layouts.common_source import layout
 from haadic.design.post_processors.ekv import (
     _IC,
@@ -193,7 +193,7 @@ def extract_dc_ekv(
     if techno == "mock":
         logger.warning("Using EKV model with mock techno for testing purposes only.")
         return EKV(techno=techno)
-    if techno not in list_pdk():
+    if techno not in available_pdk():
         raise ValueError(f"Techno {techno} not supported in EKV model.")
 
     if working_dir is None:
@@ -240,7 +240,7 @@ def extract_rf_ekv(
     :param l_min: The minimal length in the technology (in µm), used to define the layout dimensions for the extraction.
     :returns Dim: A Dim object containing the extracted parameters.
     """
-    if techno not in list_pdk():
+    if techno not in available_pdk():
         raise ValueError(f"Techno {techno} not supported in EKV model.")
 
     if working_dir is None:
@@ -267,7 +267,7 @@ def extract_rf_ekv(
     W = N_f * W_f
     C = np.ones(len(L))
 
-    # definition des équations :
+    # equations definition for the least square fitting of the parameters :
     mW_L = ([W / L], "y=f(W/L)")
     mWf_nf = ([W_f / N_f, C], "y=f(Wf/Nf,1)")
     mWL_W = ([W * L, W], "y=f(WL, W)")
