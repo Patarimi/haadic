@@ -20,8 +20,7 @@ def test_is_installed(pdk_name):
 def test_list_pdk():
     pdk_act = techno.list_pdk()
     assert isinstance(pdk_act, list)
-    for pdk in pdk_exp:
-        assert pdk in pdk_act
+    assert pdk_act == pdk_exp
 
 
 @pytest.mark.parametrize("pdk", pdk_exp)
@@ -55,4 +54,4 @@ def test_add_reference(tmp_path):
     techno.add_reference(pdk_name, ref_name, Path(path_file), path_tech)
     pdk = techno.load_pdk(pdk_name, str(path_tech))
     assert ref_name in pdk
-    assert pdk[ref_name] == str(path_file)
+    assert pdk[ref_name] == path_file

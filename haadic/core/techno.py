@@ -25,33 +25,18 @@ pkd_app = App("pdk", help="Manage the PDKs")
 
 """PATHS: define search paths for techno.json and design.json"""
 PATHS = [DATA_DIR / "techno.json", Path(os.getcwd()) / "design.json"]
-"""Available_PDK: Define the list of supported PDKs. This can be extended by adding entries in techno.json and design.json files."""
-Available_PDK = Literal["sky130", "gf180mcu", "asap7"]
-"""Handled_key: Define the keys that are handled in the PDK configuration."""
-Handled_key = Literal[
-    "base_dir",
-    "techlef",
-    "haadic",
-    "lib_spice",
-    "layermap",
-    "magic_rc",
-    "magic_tech",
-    "ekv_model",
-    "source_url",
-    "version",
-    "process",
-]
+MagicLayerRole = Literal["gate", "active", "nwell", "pwell", "nplus", "pplus"]
 PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
 )
 
 
 @pkd_app.command(name="install")
-def install(pdk_name: Available_PDK):
+def install(pdk_name: str) -> None:
     """
     Install the _pdk_name_ technology in its default location.
 
-    :param Available_PDK pdk_name: name of the PDK to be installed.
+    :param str pdk_name: name of the PDK to be installed.
     """
     base_install = Path(PDK_INSTALL_DIR)
     tech = load_pdk(pdk_name)
@@ -126,7 +111,7 @@ def print_pdk() -> None:
     print(table)
 
 
-def list_pdk():
+def list_pdk() -> list[str]:
     """
     Return a list of PDK names discovered in configured PATHS.
 
@@ -140,13 +125,13 @@ def list_pdk():
     return process_l
 
 
-def is_installed(pdk_name: Available_PDK | Literal["mock"]) -> bool:
+def is_installed(pdk_name: str) -> bool:
     """Check if a PDK is installed."""
     return isdir(get_file(pdk_name, "base_dir"))
 
 
 @functools.cache
-def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]:
+def load_pdk(pdk_name: str, path: str | None = None) -> dict[str, str]:
     """
     Load the metadata dictionary for a PDK by name.
 
@@ -174,7 +159,7 @@ def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]
 
 
 def add_reference(
-    pdk_name: Available_PDK,
+    pdk_name: str,
     ref_name: Handled_key,
     path_file: Path,
     path_tech: Path | None = None,
@@ -200,11 +185,11 @@ def add_reference(
         json.dump(process_d, f)
 
 
-def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) -> Path:
+def get_file(pdk_name: str, file_type: str) -> Path:
     """
-    Get a configuration file for a given technologie.
+    Get a configuration file for a given technology.
 
-    :param Available_PDK pdk_name: selected technologie (from Available_PDK).
+    :param Available_PDK pdk_name: selected technology (from Available_PDK).
     :param Handled_key file_type: software configuration files.
     :return Path: path to the requested files.
     """

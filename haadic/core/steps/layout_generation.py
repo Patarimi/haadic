@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from haadic.core.steps.step import Dim, Step
-from haadic.core.techno import Available_PDK
 from haadic.design.layouts.base_cell import BaseCell
 
 logger = logging.getLogger(__name__)
@@ -23,7 +22,7 @@ class ConfigLayout:
     """
 
     layout: Callable[[BaseCell, Dim], BaseCell]
-    techno: Available_PDK = "sky130"
+    techno: str = "sky130"
 
 
 @dataclass
