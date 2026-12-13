@@ -56,6 +56,14 @@ A techno.json file can be created in the working dir or the haadic root with the
   "techlef": "path to the tlef file",
   "magic_rc": "path to the configuration file of magic",
   "magic_tech": "path to the Magic technology file (.tech)",
+  "magic_layers": {
+    "gate": "Magic GDS layer name for the gate",
+    "active": "Magic GDS layer name for active",
+    "nwell": "Magic GDS layer name for n-well",
+    "pwell": "Magic GDS layer name for p-well",
+    "nplus": "Magic GDS layer name for n-type implant",
+    "pplus": "Magic GDS layer name for p-type implant"
+  },
   "lib_spice": "path to the spice model library",
   "section": "name of the section to import in the spice library typical",
   "source_url": "url to be use for download (set to "ciel" for ciel installation)",
@@ -65,7 +73,7 @@ A techno.json file can be created in the working dir or the haadic root with the
 ```
 
 A techno.json file with three open source PDK and a mock PDK are already supplied.
-
+magic_layers may be a str or a {"": "DRAWING_NAME", "pin": "PIN_NAME"}
 ## For developers
 
 Install haadic with optional group dev :

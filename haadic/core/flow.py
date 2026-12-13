@@ -16,7 +16,6 @@ from haadic.core.steps.extraction import ConfigExtract, Extract
 from haadic.core.steps.layout_generation import ConfigLayout, Layout
 from haadic.core.steps.post_process import ConfigPostProc, PostProcess, PostProcessFunc
 from haadic.core.steps.spice_simulation import BenchSim, ConfigSim
-from haadic.core.techno import Available_PDK
 from haadic.core.tools import config_logger
 from haadic.design.layouts.base_cell import BaseCell
 from haadic.io.wrappers.magic import ExtractLevels
@@ -37,7 +36,7 @@ class ConfigFlow:
     :param sweep_folder: If True, create a separate folder per sweep value when using the run_from_* methods.
     """
 
-    techno: Available_PDK = "sky130"
+    techno: str = "sky130"
     run_dir: Path = Path("./results")
     extract_level: ExtractLevels = "RC"
     sweep_folder: bool = True

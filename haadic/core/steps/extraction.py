@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from haadic.core.steps.step import Step
-from haadic.core.techno import Available_PDK, get_file
+from haadic.core.techno import get_file
 from haadic.io.wrappers.magic import ExtractLevels, extract_spice
 
 
@@ -18,7 +18,7 @@ class ConfigExtract:
     :param level: extraction level to use (e.g., "NoPar", "RC").
     """
 
-    techno: Available_PDK = "sky130"
+    techno: str = "sky130"
     level: ExtractLevels = "RC"
 
 
