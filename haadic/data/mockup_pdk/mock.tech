@@ -1,0 +1,18 @@
+cifoutput
+style gdsii
+layer POLY POLY,POLYT
+calma 66 20
+layer POLYT
+labels POLYT noport
+calma 66 16
+layer DIFF DIFF
+calma 65 20
+layer NWELL NWELL
+calma 64 20
+layer PWELL PWELL
+calma 122 0
+layer NSDM NSDM
+calma 93 44
+layer PSDM PSDM
+calma 94 20
+end

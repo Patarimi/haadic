@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Generator, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Self, override
@@ -10,11 +10,27 @@ from typing import Self, override
 from klayout.db import LayerInfo
 
 from haadic._config import DATA_DIR
-from haadic.core.techno import Available_PDK, add_reference, get_file
+from haadic.core.techno import (
+    MagicLayerConfig,
+    MagicLayerRole,
+    add_reference,
+    get_file,
+    load_pdk,
+)
 from haadic.io.readers.layermap import load_map
+from haadic.io.readers.magic_tech import MagicTech, MagicTechLayer
 from haadic.io.readers.tlef import load_tlef
 
 logger = logging.getLogger(__name__)
+
+MAGIC_LAYER_ATTRIBUTES = {
+    "gate": "_gate",
+    "active": "_active",
+    "nwell": "_nwell",
+    "pwell": "_pwell",
+    "nplus": "_nplus",
+    "pplus": "_pplus",
+}
 
 
 @dataclass
@@ -46,7 +62,7 @@ class Layer:
     def __str__(self):
         r"""Get a string representation of the layer, in the format \"name: layer/datatype\"."""
         pin_info = f" (pin: {self._pin})" if self._pin != 0 else ""
-        return f"{self.name.capitalize()}: {self.layer}/{self.datatype}" + pin_info
+        return f"{self.name.capitalize()}: {self.layer}/{self.datatype}{pin_info}"
 
     @property
     def map(self):
@@ -94,12 +110,42 @@ class ViaLayer(Layer):
     def __str__(self):
         r"""Get a string representation of the via layer, in the format \"name: layer/datatype between metal layers\"."""
         metal_layers = f"{self.between[0]}-{self.between[1]}"
-        return Layer.__str__(self) + f" (between {metal_layers})"
+        return f"{Layer.__str__(self)} (between {metal_layers})"
 
 
 def default_layer():
     """Return a default layer with layer number 0 and name 'NotFound'."""
     return Layer(0, name="Not_Found")
+
+
+def _resolve_magic_layers(
+    magic_tech: MagicTech,
+    config: MagicLayerConfig,
+    role: str,
+    path: Path,
+) -> tuple[MagicTechLayer, MagicTechLayer | None]:
+    """Resolve configured drawing and pin layers and verify their GDS mapping."""
+    drawing = magic_tech.find_layer(config.layer)
+    if drawing is None:
+        raise ValueError(
+            f"Magic layer {config.layer!r} configured for role {role!r} was not "
+            f"found in {path}."
+        )
+
+    pin = None
+    if config.pin is not None:
+        pin = magic_tech.find_layer(config.pin)
+        if pin is None:
+            raise ValueError(
+                f"Magic pin layer {config.pin!r} configured for role "
+                f"{role!r} was not found in {path}."
+            )
+        if pin.gdsii_layer[0] != drawing.gdsii_layer[0]:
+            raise ValueError(
+                f"Magic pin layer {config.pin!r} for role {role!r} uses "
+                f"GDS layer {pin.gdsii_layer[0]}, expected {drawing.gdsii_layer[0]}."
+            )
+    return drawing, pin
 
 
 @dataclass
@@ -112,7 +158,7 @@ class LayerStack:
     :param use_json: if True, load the layer stack from a JSON file.
     """
 
-    techno: Available_PDK
+    techno: str
     grid: float = 1e-9
     use_json: bool = True
 
@@ -123,6 +169,7 @@ class LayerStack:
     _nplus: Layer = field(default_factory=default_layer)
     _pplus: Layer = field(default_factory=default_layer)
     _nwell: Layer = field(default_factory=default_layer)
+    _pwell: Layer = field(default_factory=default_layer)
     _active: Layer = field(default_factory=default_layer)
 
     def __post_init__(self):
@@ -138,6 +185,14 @@ class LayerStack:
             if path_map.is_file():
                 self.load_from_layermap(path_map)
         self.apply_patch()
+        pdk = load_pdk(self.techno)
+        if magic_layers := pdk.magic_layers:
+            magic_tech = pdk.magic_tech
+            if not magic_tech:
+                raise ValueError(
+                    f"PDK {self.techno} defines magic_layers but no magic_tech file."
+                )
+            self.load_from_magic_tech(get_file(self.techno, "magic_tech"), magic_layers)
         path_json = get_file(self.techno, "base_dir") / f"{self.techno}.json"
         if self.use_json and not path_json.is_file():
             add_reference(self.techno, "haadic", Path(f"{self.techno}.json"))
@@ -155,9 +210,7 @@ class LayerStack:
         :param num: metal layer level (starting from 1 for the first metal layer, 0 for the gate layer, and negative values for counting from the top layer).
         :return: the Layer object corresponding to the requested metal layer level.
         """
-        if num == 0:
-            return self._gate
-        return self._stack[num - 1 if num > 0 else num]
+        return self._gate if num == 0 else self._stack[num - 1 if num > 0 else num]
 
     def get_layer_index(self, layer: int, datatype: int = 0) -> int:
         """
@@ -233,6 +286,7 @@ class LayerStack:
         yield self._nplus
         yield self._pplus
         yield self._nwell
+        yield self._pwell
         yield self._active
 
     def apply_patch(self):
@@ -259,13 +313,12 @@ class LayerStack:
                     else:
                         self.__setattr__(key.name, data.get(key.name))
             if data.get("_stack") is not None:
-                self._stack = []
-                for i, lyr in enumerate(data.get("_stack")):
-                    self._stack.append(Layer(**lyr))
+                self._stack = [Layer(**lyr) for lyr in data.get("_stack", [])]
             if data.get("_via_list") is not None:
                 self._via_list = []
-                for i, lyr in enumerate(data.get("_via_list", [])):
-                    self._via_list.append(ViaLayer(**lyr))
+                self._via_list.extend(
+                    ViaLayer(**lyr) for lyr in data.get("_via_list", [])
+                )
 
     def load_from_tlef(self, path: Path):
         """Load the layer stack information from a TLEF file."""
@@ -293,9 +346,9 @@ class LayerStack:
             elif layer.type == "MASTERSLICE":
                 self._gate = Layer(layer=0, name=layer.name)
             elif layer.type == "PWELL":
-                self._pplus = Layer(layer=0, name=layer.name)
+                self._pwell = Layer(layer=0, name=layer.name)
             elif layer.type == "NWELL":
-                self._nplus = Layer(layer=0, name=layer.name)
+                self._nwell = Layer(layer=0, name=layer.name)
             else:
                 logger.error(f"Unknown layer type: {layer}")
 
@@ -309,6 +362,31 @@ class LayerStack:
             self._pad = self._stack.pop(-1)
             logger.debug(f"{self._pad.name} set as Pad layer")
         logger.info("".join("\t" + lyr.name for lyr in self._stack))
+
+    def load_from_magic_tech(
+        self,
+        path: Path,
+        layer_names: Mapping[MagicLayerRole, MagicLayerConfig],
+    ) -> None:
+        """Load explicitly configured transistor-layer GDS mappings from Magic."""
+        if not layer_names:
+            raise ValueError("Magic layer configuration must not be empty.")
+
+        magic_tech = MagicTech(path)
+        for role, raw_config in layer_names.items():
+            attribute = MAGIC_LAYER_ATTRIBUTES.get(role)
+            if attribute is None:
+                raise ValueError(
+                    f"Unknown Magic layer role {role!r} configured for {self.techno}."
+                )
+            drawing, pin = _resolve_magic_layers(magic_tech, raw_config, role, path)
+
+            layer = getattr(self, attribute)
+            layer.layer, layer.datatype = drawing.gdsii_layer
+            if layer.name.casefold() in ("", "not_found"):
+                layer.name = drawing.name.lower()
+            if pin is not None:
+                layer._pin = pin.gdsii_layer[1]
 
     def load_from_layermap(self, path: Path):
         """Load the layer numbers for GDSSI export from a layer map file."""
@@ -346,7 +424,7 @@ def get_info_from_layermap(
     layer_name: str,
     valid_drawing_types: Sequence[str],
     path: Path,
-    valid_pin_types: Sequence[str] = [],
+    valid_pin_types: Sequence[str] | None = None,
 ) -> Layer:
     """
     Load the layer stack information from a layer map file.
@@ -357,8 +435,10 @@ def get_info_from_layermap(
     :param valid_pin_types: list of valid pin types (e.g., "pin", "lefpin").
     :return: Layer object corresponding to the requested layer name.
     """
+    if valid_pin_types is None:
+        valid_pin_types = []
     layers_map = load_map(path)
-    keys = [k for k in layers_map]
+    keys = list(layers_map)
     layer_name = layer_name.lower()
     if layer_name not in keys:
         raise KeyError(

@@ -7,12 +7,14 @@ import os
 import tarfile
 import urllib.request
 import zipfile
+from dataclasses import field
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Literal
+from typing import Literal, Self
 
 from cyclopts import App
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, RootModel, model_validator
 from rich import print
 from rich.console import Console
 from rich.table import Table
@@ -25,37 +27,109 @@ pkd_app = App("pdk", help="Manage the PDKs")
 
 """PATHS: define search paths for techno.json and design.json"""
 PATHS = [DATA_DIR / "techno.json", Path(os.getcwd()) / "design.json"]
-"""Available_PDK: Define the list of supported PDKs. This can be extended by adding entries in techno.json and design.json files."""
-Available_PDK = Literal["sky130", "gf180mcu", "asap7"]
-"""Handled_key: Define the keys that are handled in the PDK configuration."""
-Handled_key = Literal[
-    "base_dir",
-    "techlef",
-    "haadic",
-    "lib_spice",
-    "layermap",
-    "magic_rc",
-    "magic_tech",
-    "ekv_model",
-    "source_url",
-    "version",
-    "process",
-]
 PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
 )
 
+MagicLayerRole = Literal["gate", "active", "nwell", "pwell", "nplus", "pplus"]
+
+
+class MagicLayerConfig(BaseModel):
+    """Represents a Magic layer in the PDK configuration."""
+
+    layer: str
+    pin: str | None = None
+
+    def post_init(self) -> None:
+        """Ensure that pin is set to layer if not provided."""
+        if self.pin is None:
+            self.pin = f"{self.layer}T"
+
+
+class PDKConfig(BaseModel):
+    """
+    Validated configuration for one PDK in techno.json.
+
+    :param base_dir: base directory of the PDK installation.
+    :param source_url: URL to download the PDK from or `ciel` for CIEL-managed PDKs.
+    :param version: version of the PDK (for CIEL-managed PDKs).
+    :param techlef: path to the LEF file for the PDK.
+    :param haadic: path to the HAADIC JSON file for the PDK.
+    :param lib_spice: path to the SPICE model library for the PDK.
+    :param section: section of the PDK to use (for models with multiple sections).
+    :param layermap: path to the layer map file for the PDK.
+    :param magic_rc: path to the Magic RC file for the PDK.
+    :param magic_tech: path to the Magic technology file for the PDK.
+    :param magic_layers: mapping of frontend layer (gate, active, etc.) to Magic layer names.
+    :param ekv_model: path to the EKV model file for the PDK.
+    :param process: path to the process file for the PDK.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_dir: Path
+    source_url: AnyHttpUrl | Literal["ciel"] | None = None
+    techlef: Path | None = None
+    haadic: Path | None = None
+    lib_spice: Path | None = None
+    layermap: Path | None = None
+    magic_rc: Path | None = None
+    magic_tech: Path | None = None
+    ekv_model: Path | None = None
+    version: str | None = None
+    process: Path | None = None
+    section: str | None = None
+    magic_layers: dict[MagicLayerRole, str | MagicLayerConfig] = field(
+        default_factory=dict
+    )
+
+    @model_validator(mode="after")
+    def post_init(self) -> Self:
+        """Ensure that magic_layers is always a dictionary, even if not provided."""
+        for role, layer in self.magic_layers.items():
+            if isinstance(layer, str):
+                self.magic_layers[role] = MagicLayerConfig(layer=layer)
+            elif isinstance(layer, dict):
+                self.magic_layers[role] = MagicLayerConfig(**layer)
+        return self
+
+    def __setitem__(self, item: str, value: str | None) -> None:
+        """Set a configuration value by key."""
+        setattr(self, item, value)
+
+    def __getitem__(self, item: str) -> str | None:
+        """Get a configuration value by key."""
+        return getattr(self, item)
+
+
+"""Handled_key: Define the keys that are handled in the PDK configuration."""
+Handled_key = Literal.__getitem__(tuple(PDKConfig.model_fields))
+
+
+class TechnoFile(RootModel[dict[str, PDKConfig]]):
+    """Validated top-level PDK mapping in techno.json."""
+
+    def __getitem__(self, item: str) -> PDKConfig:
+        """Get a PDK configuration by name."""
+        return self.root[item]
+
+    def available_pdk(self) -> set[str]:
+        """Return a set of available PDK names."""
+        return set(self.root.keys())
+
 
 @pkd_app.command(name="install")
-def install(pdk_name: Available_PDK):
+def install(pdk_name: str) -> None:
     """
     Install the _pdk_name_ technology in its default location.
 
-    :param Available_PDK pdk_name: name of the PDK to be installed.
+    :param str pdk_name: name of the PDK to be installed.
     """
     base_install = Path(PDK_INSTALL_DIR)
     tech = load_pdk(pdk_name)
-    base_url = tech["source_url"]
+    base_url = tech.source_url
+    if not base_url:
+        raise ValueError(f"PDK {pdk_name} has no source_url defined in techno.json")
     cmd = []
     if os.name == "nt":
         proc = run(
@@ -76,7 +150,7 @@ def install(pdk_name: Available_PDK):
             pdk_name,
             "--pdk-root",
             str(base_install),
-            tech["version"],
+            tech.version,
         ]
         run(cmd, capture_output=False, text=True, check=False)
         return
@@ -91,10 +165,10 @@ def install(pdk_name: Available_PDK):
     ]
     urllib.request.install_opener(opener)
     logger.info("downloading files, might take some times...")
-    ext = ".zip" if ".zip" in base_url else ".tar.bz2"
+    ext = ".zip" if ".zip" in str(base_url) else ".tar.bz2"
     file_name = (base_install / pdk_name).with_suffix(ext)
     logger.info(f"download complete, file available at {file_name}")
-    urllib.request.urlretrieve(base_url, file_name)
+    urllib.request.urlretrieve(str(base_url), file_name)
     logger.info("extracting, please wait...")
     if ext == ".tar.bz2":
         with tarfile.open(file_name, mode="r") as bz:
@@ -108,7 +182,7 @@ def install(pdk_name: Available_PDK):
 @pkd_app.command(name="list")
 def print_pdk() -> None:
     """Display the list of available PDK."""
-    process_d = list_pdk()
+    process_d = available_pdk()
     table = Table(
         "Name",
         "Status",
@@ -126,27 +200,27 @@ def print_pdk() -> None:
     print(table)
 
 
-def list_pdk():
+def available_pdk() -> set[str]:
     """
-    Return a list of PDK names discovered in configured PATHS.
+    Return a set of PDK names discovered in configured PATHS.
 
     Scans `PATHS` for JSON entries and aggregates available PDK keys.
     """
-    process_l = []
+    process_l = set()
     for path in PATHS:
         if os.path.isfile(path):
             process_d = _read_tech(path)
-            process_l += list(process_d.keys())
+            process_l |= process_d.available_pdk()
     return process_l
 
 
-def is_installed(pdk_name: Available_PDK | Literal["mock"]) -> bool:
+def is_installed(pdk_name: str) -> bool:
     """Check if a PDK is installed."""
     return isdir(get_file(pdk_name, "base_dir"))
 
 
 @functools.cache
-def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]:
+def load_pdk(pdk_name: str, path: str | None = None) -> PDKConfig:
     """
     Load the metadata dictionary for a PDK by name.
 
@@ -168,14 +242,14 @@ def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]
         if not os.path.isfile(file):
             continue
         tech = _read_tech(file)
-        if pdk_name in tech:
+        if pdk_name in tech.available_pdk():
             return tech[pdk_name]
     raise KeyError(f"{pdk_name} not found in {path} or local design.json")
 
 
 def add_reference(
-    pdk_name: Available_PDK,
-    ref_name: Handled_key,
+    pdk_name: str,
+    ref_name: str,
     path_file: Path,
     path_tech: Path | None = None,
 ) -> None:
@@ -193,18 +267,18 @@ def add_reference(
     if path_tech is None:
         path_tech = DATA_DIR / "techno.json"
     process_d = _read_tech(path_tech)
-    if pdk_name not in process_d:
+    if pdk_name not in process_d.available_pdk():
         raise KeyError(f"{pdk_name} not found in techno.json")
     process_d[pdk_name][ref_name] = str(path_file)
     with open(path_tech, "w") as f:
-        json.dump(process_d, f)
+        f.write(process_d.model_dump_json(indent=2, exclude_none=True))
 
 
-def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) -> Path:
+def get_file(pdk_name: str, file_type: str) -> Path:
     """
-    Get a configuration file for a given technologie.
+    Get a configuration file for a given technology.
 
-    :param Available_PDK pdk_name: selected technologie (from Available_PDK).
+    :param Available_PDK pdk_name: selected technology (from Available_PDK).
     :param Handled_key file_type: software configuration files.
     :return Path: path to the requested files.
     """
@@ -212,12 +286,12 @@ def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) 
     if file_type == "base_dir":
         if pdk_name == "mock":
             return DATA_DIR / "mockup_pdk"
-        return PDK_INSTALL_DIR / pdk["base_dir"]
-    return get_file(pdk_name, "base_dir") / Path(pdk[file_type])
+        return PDK_INSTALL_DIR / pdk.base_dir
+    return get_file(pdk_name, "base_dir") / Path(str(pdk[file_type]))
 
 
 @functools.cache
-def _read_tech(tech_file: Path) -> dict[str, dict[str, str]]:
+def _read_tech(tech_file: Path) -> TechnoFile:
     """
     Read a JSON technology description file and return it as a dict.
 
@@ -229,5 +303,5 @@ def _read_tech(tech_file: Path) -> dict[str, dict[str, str]]:
 
     """
     with open(tech_file, "r") as f:
-        process_d = json.load(f)
+        process_d = TechnoFile.model_validate(json.load(f))
     return process_d

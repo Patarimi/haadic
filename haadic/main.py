@@ -35,7 +35,7 @@ def smoke_test_cli():
 
 @app.command(name="extract-ekv")
 def extract_ekv_cli(
-    techno_name: techno.Available_PDK,
+    techno_name: str,
     output: Path | None = None,
     rf: bool = True,
     force: bool = False,
@@ -80,4 +80,4 @@ def template(output_dir: Path = CUR_DIR, no_input: bool = False) -> None:
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to run cookiecutter. Error: {' '.join(cmd)}")
         logger.error(e)
-        raise SystemExit(1)
+        raise SystemExit(1) from e
