@@ -61,7 +61,7 @@ class PDKConfig(RootModel[dict[Handled_key, str]]):
 
     def get(self, key: str, default : str | None = None) -> str:
         """Return the configuration of the current PDK."""
-        self.root.get(key, default)
+        return self.root.get(key, default)
 
 
 class TechnoFile(RootModel[dict[str, PDKConfig]]):
