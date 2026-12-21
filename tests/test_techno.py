@@ -55,7 +55,7 @@ def test_add_reference(tmp_path):
     )
     techno.add_reference(pdk_name, ref_name, Path(path_file), path_tech)
     pdk = techno.load_pdk(pdk_name, str(path_tech))
-    assert ref_name in pdk
+    assert ref_name in pdk.root
     assert pdk[ref_name] == str(path_file)
 
 

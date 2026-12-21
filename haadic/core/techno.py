@@ -55,6 +55,14 @@ class PDKConfig(RootModel[dict[Handled_key, str]]):
         """Return the configuration of the current PDK."""
         return self.root[key]
 
+    def __setitem__(self, key: str, value: str):
+        """Edit the value of the configuration."""
+        self.root[key] = value
+
+    def get(self, key: str, default : str | None = None) -> str:
+        """Return the configuration of the current PDK."""
+        self.root.get(key, default)
+
 
 class TechnoFile(RootModel[dict[str, PDKConfig]]):
     """Validated technology configuration loaded from JSON."""
