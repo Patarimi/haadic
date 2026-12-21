@@ -223,7 +223,7 @@ def add_reference(
         raise KeyError(f"{pdk_name} not found in techno.json")
     process_d[pdk_name][ref_name] = str(path_file)
     with open(path_tech, "w") as f:
-        json.dump(process_d, f)
+        f.write(process_d.model_dump_json())
 
 
 def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) -> Path:
