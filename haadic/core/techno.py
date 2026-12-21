@@ -164,9 +164,9 @@ def is_installed(pdk_name: Available_PDK | Literal["mock"]) -> bool:
 
 
 @functools.cache
-def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]:
+def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> PDKConfig:
     """
-    Load the metadata dictionary for a PDK by name.
+    Load the PDKConfig for a PDK by name.
 
     Args:
         pdk_name: the PDK name to load (one of `Available_PDK`).

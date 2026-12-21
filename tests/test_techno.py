@@ -28,7 +28,7 @@ def test_list_pdk():
 @pytest.mark.parametrize("pdk", pdk_exp)
 def test_load_pdk(pdk):
     tech = techno.load_pdk(pdk)
-    assert isinstance(tech, dict)
+    assert isinstance(tech, techno.PDKConfig)
     path = techno.get_file(pdk, "layermap")
     assert Path(path).is_file()
 
