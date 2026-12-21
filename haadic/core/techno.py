@@ -1,7 +1,6 @@
 """Module for managing technology files and PDK installations in the haadic design flow."""
 
 import functools
-import json
 import logging
 import os
 import tarfile
@@ -41,7 +40,7 @@ Handled_key = Literal[
     "source_url",
     "version",
     "process",
-    "section"
+    "section",
 ]
 PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
@@ -59,7 +58,7 @@ class PDKConfig(RootModel[dict[Handled_key, str]]):
         """Edit the value of the configuration."""
         self.root[key] = value
 
-    def get(self, key: str, default : str | None = None) -> str:
+    def get(self, key: str, default: str | None = None) -> str:
         """Return the configuration of the current PDK."""
         return self.root.get(key, default)
 
