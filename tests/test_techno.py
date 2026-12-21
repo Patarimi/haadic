@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from haadic.core import techno
 
@@ -56,3 +57,15 @@ def test_add_reference(tmp_path):
     pdk = techno.load_pdk(pdk_name, str(path_tech))
     assert ref_name in pdk
     assert pdk[ref_name] == str(path_file)
+
+
+def test_read_tech_validates_json(tmp_path):
+    path_wrong_tech = tmp_path / "techno.json"
+    path_wrong_tech.write_text('{"sky130": {"base_dir": 130}}')
+
+    with pytest.raises(ValidationError):
+        techno._read_tech(path_wrong_tech)
+
+    path_good_tech = tmp_path / "techno_g.json"
+    path_good_tech.write_text('{"sky130": {"base_dir": "130"}}')
+    techno._read_tech(path_good_tech)

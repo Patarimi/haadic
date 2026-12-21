@@ -13,6 +13,7 @@ from subprocess import run
 from typing import Literal
 
 from cyclopts import App
+from pydantic import RootModel
 from rich import print
 from rich.console import Console
 from rich.table import Table
@@ -40,10 +41,27 @@ Handled_key = Literal[
     "source_url",
     "version",
     "process",
+    "section"
 ]
 PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
 )
+
+
+class PDKConfig(RootModel[dict[Handled_key, str]]):
+    """A PDK configuration."""
+
+    def __getitem__(self, key: str):
+        """Return the configuration of the current PDK."""
+        return self.root[key]
+
+
+class TechnoFile(RootModel[dict[str, PDKConfig]]):
+    """Validated technology configuration loaded from JSON."""
+
+    def __getitem__(self, key: str):
+        """Return the selected PDK."""
+        return self.root[key]
 
 
 @pkd_app.command(name="install")
@@ -136,7 +154,7 @@ def list_pdk():
     for path in PATHS:
         if os.path.isfile(path):
             process_d = _read_tech(path)
-            process_l += list(process_d.keys())
+            process_l += list(process_d.root.keys())
     return process_l
 
 
@@ -168,7 +186,7 @@ def load_pdk(pdk_name: Available_PDK, path: str | None = None) -> dict[str, str]
         if not os.path.isfile(file):
             continue
         tech = _read_tech(file)
-        if pdk_name in tech:
+        if pdk_name in tech.root:
             return tech[pdk_name]
     raise KeyError(f"{pdk_name} not found in {path} or local design.json")
 
@@ -193,7 +211,7 @@ def add_reference(
     if path_tech is None:
         path_tech = DATA_DIR / "techno.json"
     process_d = _read_tech(path_tech)
-    if pdk_name not in process_d:
+    if pdk_name not in process_d.root:
         raise KeyError(f"{pdk_name} not found in techno.json")
     process_d[pdk_name][ref_name] = str(path_file)
     with open(path_tech, "w") as f:
@@ -202,9 +220,9 @@ def add_reference(
 
 def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) -> Path:
     """
-    Get a configuration file for a given technologie.
+    Get a configuration file for a given technology.
 
-    :param Available_PDK pdk_name: selected technologie (from Available_PDK).
+    :param Available_PDK pdk_name: selected technology (from Available_PDK).
     :param Handled_key file_type: software configuration files.
     :return Path: path to the requested files.
     """
@@ -217,7 +235,7 @@ def get_file(pdk_name: Available_PDK | Literal["mock"], file_type: Handled_key) 
 
 
 @functools.cache
-def _read_tech(tech_file: Path) -> dict[str, dict[str, str]]:
+def _read_tech(tech_file: Path) -> TechnoFile:
     """
     Read a JSON technology description file and return it as a dict.
 
@@ -225,9 +243,7 @@ def _read_tech(tech_file: Path) -> dict[str, dict[str, str]]:
         tech_file: path to a JSON file describing one or more PDKs.
 
     Returns:
-        Parsed JSON content as a Python dict.
+        Parsed JSON content as a TechnoList class.
 
     """
-    with open(tech_file, "r") as f:
-        process_d = json.load(f)
-    return process_d
+    return TechnoFile.model_validate_json(tech_file.read_text())
