@@ -10,7 +10,7 @@ from dataclasses import field
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Literal, Self, get_args
+from typing import Literal, Self
 
 from cyclopts import App
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, RootModel, model_validator
@@ -37,12 +37,14 @@ class MagicLayerConfig(BaseModel):
     """Represents a Magic layer in the PDK configuration."""
 
     layer: str
-    pin: str | None = None
+    pin: str = "PIN"
 
-    def post_init(self) -> None:
+    @model_validator(mode="after")
+    def post_init(self) -> Self:
         """Ensure that pin is set to layer if not provided."""
         if self.pin is None:
             self.pin = f"{self.layer}T"
+        return self
 
 
 class PDKConfig(BaseModel):
@@ -78,9 +80,7 @@ class PDKConfig(BaseModel):
     version: str | None = None
     process: Path | None = None
     section: str | None = None
-    magic_layers: dict[MagicLayerRole, str | MagicLayerConfig] = field(
-        default_factory=dict
-    )
+    magic_layers: dict[MagicLayerRole, MagicLayerConfig] = field(default_factory=dict)
 
     @model_validator(mode="after")
     def post_init(self) -> Self:
@@ -115,40 +115,6 @@ class TechnoFile(RootModel[dict[str, PDKConfig]]):
     def available_pdk(self) -> set[str]:
         """Return a set of available PDK names."""
         return set(self.root.keys())
-
-
-class PDKConfig(RootModel[dict[Handled_key, str]]):
-    """A PDK configuration."""
-
-    def __getitem__(self, key: str):
-        """Return the configuration of the current PDK."""
-        return self.root[key]
-
-    def __setitem__(self, key: str, value: str):
-        """Edit the value of the configuration."""
-        if key not in get_args(Handled_key):
-            raise KeyError(f"Unknown key {key}. Valid keys are : {Handled_key}.")
-        self.root[key] = value
-
-    def keys(self):
-        """Return the list of all defined configurations."""
-        return self.root.keys()
-
-    def items(self):
-        """Return the list of all configurations and their associated value."""
-        return self.root.items()
-
-    def get(self, key: str, default: str = "") -> str:
-        """Return the configuration of the current PDK."""
-        return self.root.get(key, default)
-
-
-class TechnoFile(RootModel[dict[str, PDKConfig]]):
-    """Validated technology configuration loaded from JSON."""
-
-    def __getitem__(self, key: str):
-        """Return the selected PDK."""
-        return self.root[key]
 
     def keys(self):
         """Return the list of all defined configurations."""
