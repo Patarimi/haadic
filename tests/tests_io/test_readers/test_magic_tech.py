@@ -3,9 +3,8 @@ import pytest
 from haadic.core.techno import get_file, is_installed
 from haadic.io.readers.magic_tech import MagicTech
 
-pytestmark = pytest.mark.skipif(not is_installed("sky130"), reason="PDK not installed.")
 
-
+@pytest.mark.skipif(not is_installed("sky130"), reason="PDK not installed.")
 def test_magic_tech():
     mt = MagicTech(get_file("sky130", "magic_tech"))
     assert len(mt.gdsii) == 71
