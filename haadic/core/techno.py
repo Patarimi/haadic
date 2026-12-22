@@ -9,7 +9,7 @@ import zipfile
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Literal
+from typing import Literal, get_args
 
 from cyclopts import App
 from pydantic import RootModel
@@ -56,9 +56,19 @@ class PDKConfig(RootModel[dict[Handled_key, str]]):
 
     def __setitem__(self, key: str, value: str):
         """Edit the value of the configuration."""
+        if key not in get_args(Handled_key):
+            raise KeyError(f"Unknown key {key}. Valid keys are : {Handled_key}.")
         self.root[key] = value
 
-    def get(self, key: str, default: str | None = None) -> str:
+    def keys(self):
+        """Return the list of all defined configurations."""
+        return self.root.keys()
+
+    def items(self):
+        """Return the list of all configurations and their associated value."""
+        return self.root.items()
+
+    def get(self, key: str, default: str = "") -> str:
         """Return the configuration of the current PDK."""
         return self.root.get(key, default)
 
@@ -69,6 +79,10 @@ class TechnoFile(RootModel[dict[str, PDKConfig]]):
     def __getitem__(self, key: str):
         """Return the selected PDK."""
         return self.root[key]
+
+    def keys(self):
+        """Return the list of all defined configurations."""
+        return self.root.keys()
 
 
 @pkd_app.command(name="install")
@@ -211,7 +225,7 @@ def add_reference(
 
 
     :param pdk_name: Name of the PDK to which the reference file is added.
-    :param ref_name: Name of the reference file (e.g., 'techlef', 'haadic', 'spice').
+    :param ref_name: Name of the reference file (e.g., 'techlef', 'haadic', 'lib_spice').
     :param path_file: Path to the reference file.
     :param path_tech: Optional path to the techno.json file to update. If None, it will look for techno.json in the current directory and then in the data directory.
     """
