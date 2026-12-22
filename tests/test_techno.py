@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from haadic.core import techno
-from haadic.core.techno import MagicLayerConfig, PDKConfig
+from haadic.core.techno import MagicLayerConfig
 
 pdk_exp = {"sky130", "asap7", "gf180mcu"}
 
@@ -32,7 +32,7 @@ loading_exp = [["sky130", "sky130A"], ["asap7", "asap7"], ["gf180mcu", "gf180mcu
 def test_load_pdk(pdk, base_dir):
     tech = techno.load_pdk(pdk)
     assert isinstance(tech, techno.PDKConfig)
-    assert tech.base_dir == base_dir
+    assert tech.base_dir == Path(base_dir)
     path = techno.get_file(pdk, "layermap")
     assert Path(path).is_file()
 
@@ -107,7 +107,6 @@ def test_add_reference(tmp_path):
     )
     techno.add_reference(pdk_name, ref_name, Path(path_file), path_tech)
     pdk = techno.load_pdk(pdk_name, str(path_tech))
-    assert ref_name in pdk.root
     assert pdk[ref_name] == str(path_file)
 
 
@@ -121,4 +120,4 @@ def test_read_tech_validates_json(tmp_path):
     path_good_tech = tmp_path / "techno_g.json"
     path_good_tech.write_text('{"sky130": {"base_dir": "130"}}')
     assert list(techno._read_tech(path_good_tech).keys()) == ["sky130"]
-    assert dict(techno._read_tech(path_good_tech)["sky130"]) == {"base_dir": "130"}
+    assert techno._read_tech(path_good_tech)["sky130"].base_dir == Path("130")

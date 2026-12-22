@@ -10,7 +10,7 @@ from dataclasses import field
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, get_args
 
 from cyclopts import App
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, RootModel, model_validator
@@ -30,22 +30,24 @@ PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
 )
 
-MagicLayerRole = Literal["gate", "active", "nwell", "pwell", "nplus", "pplus"]
+MagicLayerWithPin = Literal["gate", "nwell", "pwell"]
+MagicLayerNoPin = Literal["active", "nplus", "pplus"]
+MagicLayerRole = MagicLayerWithPin | MagicLayerNoPin
 
 
 class MagicLayerConfig(BaseModel):
     """Represents a Magic layer in the PDK configuration."""
 
     layer: str
-    pin: str
+    pin: str | None
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
-    def default_pin_value(cls, data: Any) -> Any:  
+    def default_pin_value(cls, data: Any) -> Any:
         """Ensure that pin is set to layer if not provided."""
         if isinstance(data, str):
-            data = {'layer': data}        
-        if 'pin' not in data:
+            data = {"layer": data}
+        if "pin" not in data:
             data["pin"] = f"{data['layer']}T"
         return data
 
@@ -88,11 +90,9 @@ class PDKConfig(BaseModel):
     @model_validator(mode="after")
     def post_init(self) -> Self:
         """Ensure that magic_layers is always a dictionary, even if not provided."""
-        for role, layer in self.magic_layers.items():
-            if isinstance(layer, str):
-                self.magic_layers[role] = MagicLayerConfig(layer=layer)
-            elif isinstance(layer, dict):
-                self.magic_layers[role] = MagicLayerConfig(**layer)
+        for layer in get_args(MagicLayerNoPin):
+            if layer in self.magic_layers:
+                self.magic_layers[layer].pin = None
         return self
 
     def __setitem__(self, item: str, value: str | None) -> None:
