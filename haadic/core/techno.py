@@ -10,7 +10,7 @@ from dataclasses import field
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from cyclopts import App
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, RootModel, model_validator
@@ -37,14 +37,17 @@ class MagicLayerConfig(BaseModel):
     """Represents a Magic layer in the PDK configuration."""
 
     layer: str
-    pin: str = "PIN"
+    pin: str
 
-    @model_validator(mode="after")
-    def post_init(self) -> Self:
+    @model_validator(mode='before')
+    @classmethod
+    def default_pin_value(cls, data: Any) -> Any:  
         """Ensure that pin is set to layer if not provided."""
-        if self.pin is None:
-            self.pin = f"{self.layer}T"
-        return self
+        if isinstance(data, str):
+            data = {'layer': data}        
+        if 'pin' not in data:
+            data["pin"] = f"{data['layer']}T"
+        return data
 
 
 class PDKConfig(BaseModel):
