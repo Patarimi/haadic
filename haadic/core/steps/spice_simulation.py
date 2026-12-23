@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from haadic.core.steps.step import Step, can_skip
-from haadic.core.techno import Available_PDK, get_file, load_pdk
+from haadic.core.techno import get_file, load_pdk
 from haadic.io.handlers.netlist import load_netlist
 from haadic.io.wrappers.ngspice import compute
 
@@ -20,7 +20,7 @@ class ConfigSim:
     """
 
     bench: Path = Path("bench.cir")
-    techno: Available_PDK = "sky130"
+    techno: str = "sky130"
 
 
 @dataclass
@@ -53,7 +53,7 @@ class BenchSim(Step):
         techno = self.config.techno
 
         spice = load_netlist(bench)
-        section = load_pdk(techno).get("section", "tt")
+        section = load_pdk(techno).section or "tt"
         spice.add_lib(get_file(techno, "lib_spice"), section)
 
         spice.add_include(input_file)

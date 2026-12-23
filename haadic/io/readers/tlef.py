@@ -79,13 +79,13 @@ class TechLef(Transformer):
     def item(self, item) -> Layer | list[str]:
         """Transform an item of the TLEF file into a Layer object if it is a layer definition, or discard it otherwise."""
         if item is None or len(item) == 0:
-            return Discard  # ty:ignore[invalid-return-type]
+            return Discard  # ty:ignore[invalid-explicit-return]
         if item[0] in ("WIDTH", "TYPE", "SPACING", "ENCLOSURE"):
             return list(item)
         if item[0] in ("MANUFACTURINGGRID",):
             return list(item)
         logger.debug(f"Discarding item: {item}")
-        return Discard  # ty:ignore[invalid-return-type]
+        return Discard  # ty:ignore[invalid-explicit-return]
 
     def table(self, _):
         """Discard tables."""
@@ -102,7 +102,7 @@ class TechLef(Transformer):
     def lef58_property(self, prop) -> tuple[str, str]:  # type: ignore[return]
         """Transform a lef58_property into a Layer object if it is a layer definition, or discard it otherwise."""
         if prop[0] in ("EOLENCLOSURE",):
-            return Discard  # ty:ignore[invalid-return-type]
+            return Discard  # ty:ignore[invalid-explicit-return]
         if prop[3] in ("PWELL", "NWELL"):
             return ("WELL", prop[3])
         raise ValueError(f"expecting PWELL or NWELL, {prop[3]} provided. {prop[0]}")

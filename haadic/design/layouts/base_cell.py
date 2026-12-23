@@ -6,7 +6,6 @@ from typing import Literal, Self
 
 from klayout import db as kdb
 
-from haadic.core.techno import Available_PDK
 from haadic.io.writers.haadicfile import Layer, LayerStack, ViaLayer
 
 
@@ -20,7 +19,7 @@ class BaseCell:
     """
 
     name: str
-    techno: Available_PDK
+    techno: str
     _layout: kdb.Layout = field(init=False)
     _layer_stack: LayerStack = field(init=False)
     _top: kdb.Cell = field(init=False)
