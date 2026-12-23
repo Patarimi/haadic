@@ -7,7 +7,7 @@ from haadic.design.layouts import general as gen
 from haadic.design.layouts.general import Point
 from haadic.io.writers.haadicfile import LayerStack
 
-stack = LayerStack("mock")  # ty:ignore[invalid-argument-type]
+stack = LayerStack("mock")
 
 
 def test_via(tmp_path, base_cell):
