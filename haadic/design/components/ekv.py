@@ -192,7 +192,7 @@ def extract_dc_ekv(
     """
     if techno == "mock":
         logger.warning("Using EKV model with mock techno for testing purposes only.")
-        return EKV(techno=techno)
+        return Dim(asdict(EKV(techno=techno)))
     if techno not in available_pdk():
         raise ValueError(f"Techno {techno} not supported in EKV model.")
 

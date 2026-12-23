@@ -10,7 +10,7 @@ from haadic.design.layouts.microstrip import (
 from haadic.design.layouts.tools import Port
 from haadic.io.writers.haadicfile import LayerStack
 
-layer_stack = LayerStack("mock")  # ty:ignore[invalid-argument-type]
+layer_stack = LayerStack("mock")
 
 
 def test_straight_line(base_cell, tmp_path):
@@ -28,14 +28,14 @@ def test_coupler(base_cell, tmp_path):
 
 
 def test_lange(tmp_path):
-    lib = BaseCell("lange", "mock")  # ty:ignore[invalid-argument-type]
+    lib = BaseCell("lange", "mock")
     lange_coupler(lib, 1.3, 405, 3.7)
     lib.write(tmp_path / "lange.gds")
     assert diff_gds(tmp_path / "lange.gds", REF_PATH / "ref_lange.gds")
 
 
 def test_marchand(tmp_path):
-    lib = BaseCell("marchand", "mock")  # ty:ignore[invalid-argument-type]
+    lib = BaseCell("marchand", "mock")
     marchand_balun(lib, 2, 400, 4, 66, widths=25)
     lib.write(tmp_path / "marchand.gds")
     assert diff_gds(tmp_path / "marchand.gds", REF_PATH / "ref_marchand.gds")
