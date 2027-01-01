@@ -30,9 +30,7 @@ PDK_INSTALL_DIR = Path(
     os.getenv("PDK_ROOT") or os.path.join(os.path.expanduser("~"), ".ciel")
 )
 
-MagicLayerWithPin = Literal["gate", "nwell", "pwell"]
-MagicLayerNoPin = Literal["active", "nplus", "pplus"]
-MagicLayerRole = MagicLayerWithPin | MagicLayerNoPin
+MagicLayerRole = Literal["gate", "nwell", "pwell", "active", "nplus", "pplus"]
 
 
 class MagicLayerConfig(BaseModel):
@@ -48,7 +46,7 @@ class MagicLayerConfig(BaseModel):
         if isinstance(data, str):
             data = {"layer": data}
         if "pin" not in data:
-            data["pin"] = f"{data['layer']}T"
+            data["pin"] = None  # ty: ignore[invalid-assignment]
         return data
 
 
@@ -86,14 +84,6 @@ class PDKConfig(BaseModel):
     process: Path | None = None
     section: str | None = None
     magic_layers: dict[MagicLayerRole, MagicLayerConfig] = field(default_factory=dict)
-
-    @model_validator(mode="after")
-    def post_init(self) -> Self:
-        """Ensure that magic_layers is always a dictionary, even if not provided."""
-        for layer in get_args(MagicLayerNoPin):
-            if layer in self.magic_layers:
-                self.magic_layers[layer].pin = None
-        return self
 
     def __setitem__(self, item: str, value: str | None) -> None:
         """Set a configuration value by key."""

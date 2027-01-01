@@ -14,8 +14,8 @@ def mock_layer_stack():
 @pytest.mark.parametrize(
     "nbr, expected_layer",
     [
-        (0, Layer(name="Metal1", type="ROUTING", width=0.4, spacing=0)),
-        (-1, Layer(name="Pad", type="ROUTING")),
+        (0, Layer(name="metal1", type="ROUTING", width=0.4, spacing=0)),
+        (-1, Layer(name="pad", type="ROUTING")),
     ],
 )
 def test_load_tlef(nbr, expected_layer, mock_layer_stack):
@@ -26,9 +26,9 @@ def test_load_tlef(nbr, expected_layer, mock_layer_stack):
 @pytest.mark.parametrize(
     "nbr, expected_layer",
     [
-        (1, Layer(name="Via1", type="CUT", width=0.4, enclosure=0.2, spacing=0.26)),
-        (2, Layer(name="Via2", type="CUT", width=0.4, enclosure=0.2, spacing=0.26)),
-        (-1, Layer(name="Opening", type="CUT")),
+        (1, Layer(name="via1", type="CUT", width=0.4, enclosure=0.2, spacing=0.26)),
+        (2, Layer(name="via2", type="CUT", width=0.4, enclosure=0.2, spacing=0.26)),
+        (-1, Layer(name="opening", type="CUT")),
     ],
 )
 def test_get_via(nbr, expected_layer, mock_layer_stack):

@@ -117,7 +117,7 @@ class TechLef(Transformer):
             return Discard
         if block[1] != block[-1]:
             raise ValueError(f"Block name does not match ({block[1]} and {block[-1]}")
-        layer = {"name": block[1]}
+        layer = {"name": block[1].casefold()}
         for item in block[2:-1]:
             if not item:
                 continue

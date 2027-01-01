@@ -55,7 +55,7 @@ class Layer:
 
     def __post_init__(self) -> Self:
         """Ensure that the name is stored in lowercase."""
-        self.name = self.name.lower()
+        self.name = self.name.casefold()
         return self
 
     @override
@@ -343,12 +343,12 @@ class LayerStack:
                     between=(len(self._stack), len(self._stack) + 1),
                 )
                 self._via_list.append(lyr)
-            elif layer.type == "MASTERSLICE":
-                self._gate = Layer(layer=0, name=layer.name)
+            elif layer.type == "MASTERSLICE" and self._gate == default_layer():
+                self._gate.name = layer.name
             elif layer.type == "PWELL":
-                self._pwell = Layer(layer=0, name=layer.name)
+                self._pwell.name = layer.name
             elif layer.type == "NWELL":
-                self._nwell = Layer(layer=0, name=layer.name)
+                self._nwell.name = layer.name
             else:
                 logger.error(f"Unknown layer type: {layer}")
 
@@ -361,7 +361,9 @@ class LayerStack:
         else:
             self._pad = self._stack.pop(-1)
             logger.debug(f"{self._pad.name} set as Pad layer")
-        logger.info("".join("\t" + lyr.name for lyr in self._stack))
+        logger.info("metal stack: " + "".join(f"\t{lyr.name}" for lyr in self._stack))
+        logger.info("via stack: " + "".join(f"\t{lyr.name}" for lyr in self._via_list))
+        logger.info(f"gate: {self._gate.name} - pad: {self._pad.name}")
 
     def load_from_magic_tech(
         self,

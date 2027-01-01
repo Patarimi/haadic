@@ -181,7 +181,7 @@ def test_layer_stack_gf():
     layer_stack = hf.LayerStack("gf180mcu", use_json=False)
     logger.debug(layer_stack)
     assert layer_stack._gate == hf.Layer(
-        30, 0, name="poly2", width=0.18, spacing=0.27, _pin=10
+        30, 0, name="poly", width=0.18, spacing=0.27, _pin=10
     )
     assert layer_stack._active.layer == 22
     assert layer_stack._nwell.layer == 21
@@ -192,10 +192,10 @@ def test_layer_stack_gf():
         34, 0, name="metal1", width=0.23, spacing=0.3, _pin=10
     )
     assert layer_stack.get_metal_layer(2) == hf.Layer(
-        36, 0, name="metal2", width=0.28, spacing=0.3
+        36, 0, name="metal2", width=0.28, spacing=0.3, _pin=10
     )
     assert layer_stack.get_metal_layer(-1) == hf.Layer(
-        81, 0, name="metal5", width=0.44, spacing=0.6
+        81, 0, name="metal5", width=0.44, spacing=0.6, _pin=10
     )
 
     assert layer_stack.get_via_layer(1) == hf.ViaLayer(
