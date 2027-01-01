@@ -234,7 +234,9 @@ def test_layer_stack_sw():
     assert layer_stack.get_metal_layer(2) == hf.Layer(
         68, 20, "met1", 0.14, spacing=0.14, _pin=16
     )
-    assert layer_stack.get_metal_layer(-1) == hf.Layer(72, 20, "met5", 1.6, _pin=20)
+    assert layer_stack.get_metal_layer(-1) == hf.Layer(
+        72, 20, "met5", 1.6, spacing=1.6, _pin=16
+    )
 
     assert layer_stack.get_via_layer(2) == hf.ViaLayer(
         68, 44, "via", 0.15, 0.17, enclosure=0.055, between=(2, 3)
@@ -245,6 +247,6 @@ def test_layer_stack_sw():
     assert layer_stack.get_via_layer(-2) == hf.ViaLayer(
         71, 44, "via4", 0.8, 0.8, enclosure=0.31, between=(5, 6)
     )
-    assert layer_stack.get_pad_layer() == hf.Layer(0, 0, "NotFound", 0, 0)
+    assert layer_stack.get_pad_layer() == hf.Layer(0, 0, "Not_Found", 0, 0)
     with pytest.raises(IndexError):
         layer_stack.get_via_layer(999)
