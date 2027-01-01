@@ -34,7 +34,13 @@
     "process": "mock.proc",
     "techlef": "mock.tlef",
     "ekv_model": "ekv_mock.json",
-    "magic_tech": "mock.tech"
+    "magic_tech": "mock.tech",
+    "magic_layers": {
+      "gate": "poly",
+      "active": "diff",
+      "nplus": "NSDM",
+      "pplus": "PSDM"
+    }
   },
   "sky130": {
     "base_dir": "sky130A",

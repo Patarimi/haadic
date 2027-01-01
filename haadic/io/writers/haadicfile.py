@@ -186,13 +186,8 @@ class LayerStack:
                 self.load_from_layermap(path_map)
         self.apply_patch()
         pdk = load_pdk(self.techno)
-        if magic_layers := pdk.magic_layers:
-            magic_tech = pdk.magic_tech
-            if not magic_tech:
-                raise ValueError(
-                    f"PDK {self.techno} defines magic_layers but no magic_tech file."
-                )
-            self.load_from_magic_tech(get_file(self.techno, "magic_tech"), magic_layers)
+        path_tech = get_file(self.techno, "magic_tech")
+        self.load_from_magic_tech(path_tech, pdk.magic_layers)
         path_json = get_file(self.techno, "base_dir") / f"{self.techno}.json"
         if self.use_json and not path_json.is_file():
             add_reference(self.techno, "haadic", Path(f"{self.techno}.json"))
@@ -220,13 +215,18 @@ class LayerStack:
         :param datatype: datatype of the layer.
         :return: the index of the layer in the stack.
         """
+        if layer == self._gate.layer and datatype == self._gate.datatype:
+            return 0
         for i, lyr in enumerate(self._stack):
             if lyr.layer == layer and lyr.datatype == datatype:
                 return i + 1
         for i, vlyr in enumerate(self._via_list):
             if vlyr.layer == layer and vlyr.datatype == datatype:
                 return i + 1
-        raise ValueError(f"Layer {layer}/{datatype} not found in LayerStack.")
+        raise ValueError(
+            f"Layer {layer}/{datatype} not found in the metal or via layers.\n"
+            + " - ".join(f"{lyr}" for lyr in self._stack + self._via_list)
+        )
 
     def get_pad_layer(self) -> Layer:
         """Get the Layer object corresponding to the pad layer."""
@@ -275,7 +275,10 @@ class LayerStack:
         for lyr in self.next():
             if lyr.layer == layer and datatype in (lyr.datatype, lyr._pin):
                 return lyr
-        raise ValueError(f"Layer {layer}/{datatype} not found in LayerStack.")
+        raise ValueError(
+            f"Layer {layer}/{datatype} not found in LayerStack.\n"
+            + " - ".join(f"{lyr}" for lyr in self.next())
+        )
 
     def next(self) -> Generator[Layer, None, None]:
         """Iterate over the routing layers in the stack."""

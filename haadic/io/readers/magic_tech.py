@@ -52,7 +52,7 @@ class MagicTech:
                         layer_info["gdsii_layer"] = (int(layer), int(dtype))
                         self.gdsii.append(MagicTechLayer(**layer_info))
                         layer_info = {}
-        logger.info(self.gdsii)
+        logger.debug(self.gdsii)
 
     def find_layer(self, name: str) -> MagicTechLayer | None:
         """Find a GDSII layer by its Magic name or alias, ignoring case."""
