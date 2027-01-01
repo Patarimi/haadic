@@ -43,3 +43,23 @@ def test_load_tlef_properties(mock_layer_stack):
     assert layers.unit == 5e-9
     with pytest.raises(IndexError):
         get_metal(99, path)
+
+
+def test_load_tlef_spacingtable(tmp_path):
+    path = tmp_path / "spacing.tlef"
+    path.write_text(
+        """
+LAYER li1
+    TYPE ROUTING ;
+    WIDTH 0.17 ;
+    SPACINGTABLE
+        PARALLELRUNLENGTH 0
+        WIDTH 0 0.17 ;
+END li1
+""",
+        encoding="utf-8",
+    )
+
+    layer = load_tlef(path).layers[0]
+
+    assert layer.spacing == 0.17

@@ -87,8 +87,11 @@ class TechLef(Transformer):
         logger.debug(f"Discarding item: {item}")
         return Discard  # ty:ignore[invalid-explicit-return]
 
-    def table(self, _):
-        """Discard tables."""
+    def table(self, table):
+        """Extract the default spacing from a SPACINGTABLE."""
+        for index, value in enumerate(table):
+            if value == "WIDTH" and index + 2 < len(table) and table[index + 1] == 0:
+                return ["SPACING", table[index + 2]]
         return Discard
 
     def list(self, _):
