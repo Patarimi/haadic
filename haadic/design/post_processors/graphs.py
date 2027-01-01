@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 
 
 @dataclass
@@ -40,7 +41,9 @@ def export_graph(
     :param filename: exported file name.
     :param show_graph: if true, the graph is shown, defaults to False
     """
-    fig, ax = plt.subplots()
+    fig = Figure()
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
     for data in y_datas:
         if isinstance(data.values, float):
             ax.axhline(data.values, linestyle="--", label=data.label)
@@ -55,12 +58,10 @@ def export_graph(
     if x_scale == "lin":
         y_top = np.max([np.max(d.values) for d in y_datas])
         y_bot = np.min([np.min(d.values) for d in y_datas])
-        plt.ylim(_zoom(y_bot, y_top))
+        ax.set_ylim(_zoom(y_bot, y_top))
     fig.savefig(filename)
     if show_graph:
         fig.show()
-    else:
-        plt.close()
 
 
 def _zoom(y1, y2, zoom=1000):
