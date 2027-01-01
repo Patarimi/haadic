@@ -3,7 +3,7 @@ import logging
 
 import pytest
 
-from haadic.core.techno import is_installed
+from haadic.core.techno import MagicLayerConfig, is_installed
 from haadic.io.writers import haadicfile as hf
 
 logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ def test_layerstack_layer_index_and_routing_range(mock_layer_stack):
 
 def test_layerstack_search(mock_layer_stack):
     assert mock_layer_stack.search_layer(34, 5).name == "metal1"
-    assert mock_layer_stack.search_layer(22, 0).name == "active"
+    assert mock_layer_stack.search_layer(65, 20).name == "diff"
 
 
 def test_layerstack_load_from_json(mock_layer_stack, tmp_path):
@@ -132,12 +132,12 @@ end
     mock_layer_stack.load_from_magic_tech(
         tech_file,
         {
-            "gate": {"layer": "GATE_DRAWING", "pin": "GATE_PIN"},
-            "active": "ACTIVE_DRAWING",
-            "nwell": "N_WELL_DRAWING",
-            "pwell": "P_WELL_DRAWING",
-            "nplus": "N_IMPLANT_DRAWING",
-            "pplus": "P_IMPLANT_DRAWING",
+            "gate": MagicLayerConfig(layer="GATE_DRAWING", pin="GATE_PIN"),
+            "active": MagicLayerConfig(layer="ACTIVE_DRAWING", pin=None),
+            "nwell": MagicLayerConfig(layer="N_WELL_DRAWING", pin=None),
+            "pwell": MagicLayerConfig(layer="P_WELL_DRAWING", pin=None),
+            "nplus": MagicLayerConfig(layer="N_IMPLANT_DRAWING", pin=None),
+            "pplus": MagicLayerConfig(layer="P_IMPLANT_DRAWING", pin=None),
         },
     )
 
@@ -164,7 +164,9 @@ end
     )
 
     with pytest.raises(ValueError, match="configured for role 'gate' was not found"):
-        mock_layer_stack.load_from_magic_tech(tech_file, {"gate": "UNKNOWN_GATE"})
+        mock_layer_stack.load_from_magic_tech(
+            tech_file, {"gate": MagicLayerConfig(layer="UNKNOWN_GATE", pin=None)}
+        )
 
 
 def test_layerstack_export_to_json(mock_layer_stack, tmp_path):
