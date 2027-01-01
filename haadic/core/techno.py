@@ -10,7 +10,7 @@ from dataclasses import field
 from os.path import isdir
 from pathlib import Path
 from subprocess import run
-from typing import Any, Literal, Self, get_args
+from typing import Any, Literal
 
 from cyclopts import App
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, RootModel, model_validator
