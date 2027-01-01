@@ -49,5 +49,5 @@ def compute(
     if proc.returncode != 0:
         logger.warning(cmd)
         with open(log_file) as f:
-            strm = f.readlines()
-        raise RuntimeError(strm)
+            stream = f.readlines()
+        raise RuntimeError(stream)

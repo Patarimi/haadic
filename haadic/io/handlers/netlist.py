@@ -2,6 +2,7 @@
 
 import logging
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -124,8 +125,7 @@ class Netlist:
     def add_write(self, raw_file: Path, output: list[str] | None = None):
         """Add a write statement to the netlist in the control section."""
         out_joined = " ".join(output) if output is not None else "all"
-        write_cmds = self.search_control("write")
-        if write_cmds:
+        if write_cmds := self.search_control("write"):
             for cmd in write_cmds:
                 file_path_is_template = "{" in cmd.split(" ")[1]
                 out_joined = (
@@ -187,7 +187,7 @@ class Netlist:
         """
         if self.is_in_other(".lib", Path(lib_path)):
             return
-        item = ["'" + to_wsl(lib_path) + "'"]
+        item = [f"'{to_wsl(lib_path)}'"]
         if section is not None:
             item.append(section)
         self.add_other(".lib", " ".join(item))
@@ -201,7 +201,7 @@ class Netlist:
         """
         if self.is_in_other(".include", Path(include_path)):
             return
-        self.add_other(".include", "'" + to_wsl(include_path) + "'")
+        self.add_other(".include", f"'{to_wsl(include_path)}'")
 
     def is_in_other(self, key: str, file: Path) -> bool:
         """
@@ -211,10 +211,9 @@ class Netlist:
         :param file: the file associated to the command (e.g., the library or include file).
         :return: True if the command is already in the 'other' section, False otherwise
         """
-        for oth in self.others:
-            if oth[0] == key and str(Path(file).stem) in oth[1]:
-                return True
-        return False
+        return any(
+            oth[0] == key and str(Path(file).stem) in oth[1] for oth in self.others
+        )
 
     def spice(self) -> str:
         """Generate a spice netlist from content."""
@@ -244,6 +243,7 @@ class Netlist:
         return Path(filename)
 
 
+@lru_cache
 def load_netlist(spice_file: Path | str) -> Netlist:
     """
     Load a spice netlist from a file.
@@ -254,7 +254,8 @@ def load_netlist(spice_file: Path | str) -> Netlist:
     block: Literal["control", "other", "circuit"] = "circuit"
     with open(spice_file, "r") as f:
         lines = f.readlines()
-    netlist = Netlist(lines.pop(0).strip("*").strip())
+    title = lines.pop(0)
+    netlist = Netlist(title.strip("*").strip() if title.startswith("*") else "no_name")
     for line in lines:
         if is_comment(line):
             block = "circuit"
@@ -285,7 +286,7 @@ def is_comment(line: str) -> bool:
     :param line: the line to check.
     :return: True if the line is a comment or empty, False otherwise.
     """
-    return line.startswith(("*", ".end", ".subckt", ".ends")) or line.lstrip() == ""
+    return line.startswith(("*", ".end", ".subckt", ".ends")) or not line.lstrip()
 
 
 def other_command(line: str) -> OtherComponent | None:
@@ -296,9 +297,7 @@ def other_command(line: str) -> OtherComponent | None:
     :return: The 'other' command if the line is an 'other' command, None otherwise.
     """
     cmd = line.split(" ")[0].lower()
-    if cmd in OtherList:
-        return cmd
-    return None
+    return cmd if cmd in OtherList else None
 
 
 def is_component(line: str) -> bool:
